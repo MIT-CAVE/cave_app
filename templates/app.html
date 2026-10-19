@@ -14,19 +14,33 @@
   ">
     <iframe
       id="app-frame"
+      class="app-frame"
       src="{{ static_url }}/{{ globals.static_app_url_path|default:'' }}"
       onload="onIframeLoad(this)"
       frameBorder="0"
-      style="
-        width: calc(100% / var(--widthMultiplier) );
-        height: calc( 100% / var(--widthMultiplier) );
-        transform: scale(var(--widthMultiplier));
-        transform-origin: 0 0;
-      "
       allowfullscreen
       allow="accelerometer; autoplay; clipboard-write *; encrypted-media; gyroscope; picture-in-picture; cross-origin-isolated; local-network-access"
     ></iframe>
   </div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .app-frame {
+    width: calc(100% / var(--widthMultiplier) );
+    height: calc( 100% / var(--widthMultiplier) );
+    transform: scale(var(--widthMultiplier));
+    transform-origin: 0 0;
+  }
+
+  @media (max-width: 768px) {
+    .app-frame {
+      width: 100%;
+      height: 100%;
+      transform: none;
+    }
+  }
+</style>
 {% endblock %}
 
 {% block scripts %}
@@ -56,7 +70,9 @@
 
     const setAppDivWidth = () => {
       var widthMin = {{ globals.app_screen_width }};
-      var widthMultiplier=Math.min(window.innerWidth, widthMin)/widthMin
+      var widthMultiplier = window.matchMedia('(max-width: 768px)').matches
+        ? 1
+        : Math.min(window.innerWidth, widthMin) / widthMin;
       document.getElementById("main-app-window-div").style.setProperty('--widthMultiplier', widthMultiplier)
     }
     window.addEventListener('resize', setAppDivWidth);
