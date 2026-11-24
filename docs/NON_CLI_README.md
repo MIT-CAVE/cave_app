@@ -48,14 +48,14 @@ cd cave_app
     | `DATABASE_PASSWORD` | A secure database password |
     | `MAPBOX_TOKEN` | Your [Mapbox](https://mapbox.com) public token |
     | `STATIC_APP_URL` | Base URL for the static React build (e.g. `https://builds.mitcave.com`) |
-    | `STATIC_APP_URL_PATH` | Path to `index.html` (e.g. `3.6.0/index.html`) |
+    | `STATIC_APP_URL_PATH` | Path to `index.html` (e.g. `3.7.0/index.html`) |
 
     Optional variables:
 
     | Variable | Default | Description |
     |---|---|---|
-    | `DATABASE_IMAGE` | `postgres:latest` | PostgreSQL Docker image to use |
-    | `CACHE_IMAGE` | `valkey/valkey:7` | Redis-compatible cache image to use |
+    | `DATABASE_IMAGE` | `postgres:17` | PostgreSQL Docker image to use |
+    | `CACHE_IMAGE` | `valkey/valkey:8` | Redis-compatible cache image to use |
 
 3. (Optional) Remove `.env` from `.gitignore` if you want to commit it to source control.
 
@@ -87,7 +87,7 @@ docker run -d \
     -e POSTGRES_PASSWORD="$DATABASE_PASSWORD" \
     -e POSTGRES_USER="${app_name}_user" \
     -e POSTGRES_DB="${app_name}_name" \
-    "${DATABASE_IMAGE:-postgres:latest}" postgres -c listen_addresses=*
+    "${DATABASE_IMAGE:-postgres:17}" postgres -c listen_addresses=*
 ```
 
 ### 6. Start the Cache
@@ -98,7 +98,7 @@ docker run -d \
     --volume "${app_name}_redis_volume:/data" \
     --network "cave-net:${app_name}" \
     --name "${app_name}_redis_host" \
-    "${CACHE_IMAGE:-valkey/valkey:7}" --save 7200 1
+    "${CACHE_IMAGE:-valkey/valkey:8}" --save 7200 1
 ```
 
 ### 7. Initialize the Database (First Run Only)

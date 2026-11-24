@@ -35,10 +35,15 @@ If in doubt, it is an API change. For the concrete implementation workflow, see 
 
 | Skill | Use when |
 |---|---|
+| [start-app](.claude/skills/start-app/SKILL.md) | Converting a newly initialized app from the example selector to a custom app in `cave_api/src/app.py`, or porting user scripts into CAVE |
+| [add-dependencies](.claude/skills/add-dependencies/SKILL.md) | Adding or updating API Python requirements in `pyproject.toml` under `[project.optional-dependencies].api` (always confirm with the user first) |
 | [run](.claude/skills/run/SKILL.md) | Launching the app with `cave run`, monitoring logs (`cave logs`), and verifying it's serving |
 | [add-feature](.claude/skills/add-feature/SKILL.md) | Implementing a new API feature — buttons, charts, maps, sliders, panes |
 | [examples](.claude/skills/examples/SKILL.md) | Picking the closest reference example in `cave_api/examples/` before writing new API code |
 | [api-reference](.claude/skills/api-reference/SKILL.md) | Looking up `execute_command`, `session_data` keys, props schema, or field-level API docs |
+| [layout-design](.claude/skills/layout-design/SKILL.md) | Designing grid, row, column, and container layouts for custom panes and draggables |
+| [data-building](.claude/skills/data-building/SKILL.md) | Building grouped charts and tabular hierarchies with `GroupsBuilder` and `DateGroupsBuilder` |
+| [data-validation](.claude/skills/data-validation/SKILL.md) | Running `cave_utils.Validator` checks or live schema validation on `session_data` |
 | [test](.claude/skills/test/SKILL.md) | Running the test suite via the `cave` CLI (`cave test <file>`), running `cave prettify` first |
 | [task](.claude/skills/task/SKILL.md) | Inspecting, scheduling, attaching to, cancelling, and managing background tasks and the task runner (`cave task`) |
 | [add-test](.claude/skills/add-test/SKILL.md) | Adding a test for a custom command, or a replay/mutation-log regression test |
@@ -107,7 +112,7 @@ The CAVE API is a single function, `execute_command(session_data, socket, comman
 - **Option 2:** `cave_api/src/app.py` — the minimal starting template. **Use this when building a custom app.**
 - **Option 3:** Load a specific example directly for quick reference or testing.
 
-Recommended workflow: explore with Option 1 → switch to Option 2 to start building → keep `cave_api/examples/` intact for reference throughout.
+Recommended workflow: explore with Option 1 → switch to Option 2 to start building (see [start-app](.claude/skills/start-app/SKILL.md)) → keep `cave_api/examples/` intact for reference throughout.
 
 Write your app in `cave_api/src/` (add modules alongside `app.py` freely, e.g. `src/model.py`), keeping `api.py` itself as a thin router into `src/`. Put static data files in `cave_api/data/` and load them via `importlib.resources`:
 
@@ -120,7 +125,7 @@ with open(data_folder.joinpath("my_data.json").__str__()) as f:
     data = json.load(f)
 ```
 
-Add Python dependencies under `[project.optional-dependencies.api]` in `pyproject.toml`, then (re)start with `cave run` — see [cave-cli](.claude/skills/cave-cli/SKILL.md).
+Add Python dependencies under `[project.optional-dependencies.api]` in `pyproject.toml` (always confirm with the user first), then rebuild/restart containers — see [add-dependencies](.claude/skills/add-dependencies/SKILL.md) and [cave-cli](.claude/skills/cave-cli/SKILL.md).
 
 ---
 

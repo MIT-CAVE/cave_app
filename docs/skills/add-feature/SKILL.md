@@ -7,6 +7,8 @@ description: Implement or update a CAVE API feature (button, chart, map, slider,
 
 Default assumption: this is an API change in `cave_api/`, not a server change — see the layer table and escalation criteria at the top of `docs/DEVELOPMENT.md`.
 
+If the app is still running the bundled example selector (Option 1 in `cave_api/api.py`) and needs to be converted into a custom app first, follow [start-app](../start-app/SKILL.md) before adding custom features.
+
 ---
 
 ## Locating Target Elements (Buttons, Controls, Actions)
@@ -43,6 +45,7 @@ When modifying an existing button, control, or user interaction based on a users
    - Find the closest existing example in `cave_api/examples/` and use it as a reference — don't build a prop schema from memory. See the [examples](../examples/SKILL.md) skill for a categorized guide.
 3. **Implement**:
    - Implement in `cave_api/src/` (or update existing command handlers) and wire into `cave_api/api.py`'s `execute_command` router.
+   - If the feature requires new third-party Python packages, follow [add-dependencies](../add-dependencies/SKILL.md) (always confirm with the user before editing `pyproject.toml`).
 4. **Test & Format**:
    - If the feature adds a new command, write a test first — see [add-test](../add-test/SKILL.md).
    - Run [lint](../lint/SKILL.md) (`cave prettify`) before testing to format code and strip unused imports upfront.

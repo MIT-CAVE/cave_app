@@ -65,7 +65,7 @@ Stable `cave_static` builds are accessible via CDN at `https://builds.mitcave.co
 
 **Detailed API documentation:** [API Spec](https://mit-cave.github.io/cave_utils/cave_utils/api.html)
 
-**Full set of working examples:** [cave_api/examples](cave_api/examples)
+**Full set of working examples:** [cave_api/examples](../cave_api/examples)
 
 ---
 
@@ -301,16 +301,20 @@ Full `GroupsBuilder` documentation: [API Spec — GroupsBuilder](https://mit-cav
 
 # Adding Python Dependencies
 
-Add any packages your model needs to `my_app/cave_api/requirements.txt`:
+Add any third-party packages your model needs to `my_app/pyproject.toml` under `[project.optional-dependencies]` → `api`:
 
+```toml
+[project.optional-dependencies]
+api = [
+    "requests>=2.32.2,<3.0.0",
+    "numpy>=2.0.0,<3.0.0",
+    "scipy>=1.14.0,<2.0.0",
+]
 ```
-numpy~=1.26.0
-scipy~=1.11.0
-```
 
-The next time you run `cave run`, Docker will install these automatically.
+Restart the app with `cave run` so Docker rebuilds the image and installs the updated packages via `uv sync --no-install-project --extra api`. If you also run tests that import the new packages, rebuild the background task runner with `cave task reset`.
 
-> **Note:** Do not add these to the server-level dependencies in `my_app/pyproject.toml`: those are for the server, not the API.
+> **Note:** Do not add API packages to the core `[project].dependencies` list in `my_app/pyproject.toml` — those are reserved for server and framework dependencies.
 
 <details>
   <summary>Troubleshooting package install failures</summary>
@@ -324,14 +328,13 @@ cave run -it
 Then in the container terminal:
 
 ```
-uv sync --extra api
+uv sync --no-install-project --extra api
 ```
 
-The error output will usually tell you what system package is missing. Once identified, add the necessary steps to your `Dockerfile` before the `uv sync` line:
+The error output will usually tell you what system package is missing. Once identified, add the necessary steps to your `Dockerfile` before the `COPY pyproject.toml uv.lock ./` / `uv sync` lines:
 
 ```dockerfile
-RUN apt-get update
-RUN apt-get install -y <your-dependency>
+RUN apt-get update && apt-get install -y <your-dependency>
 ```
 
 Then exit the container (`exit`) and run `cave run` again.
@@ -363,10 +366,10 @@ See `cave_api/examples/data_local_example.py` for a full working example.
 
 # Testing
 
-Tests live in `my_app/cave_api/tests/`. The standard pattern is to call `execute_command` directly and validate the returned state using `cave_utils.Validator`:
+Tests live in `my_app/tests/`. The standard pattern is to call `execute_command` directly and validate the returned state using `cave_utils.Validator`:
 
 ```python
-from cave_api.my_model import execute_command
+from cave_api.api import execute_command
 from cave_utils import Socket, Validator
 
 session_data = execute_command(session_data={}, socket=Socket(), command="init")
@@ -375,9 +378,10 @@ validator = Validator(session_data, ignore_keys=["meta"])
 validator.log.print_logs()
 ```
 
-To run a test file (from your project root):
+To format and run a test file (from your project root):
 
 ```
+cave prettify
 cave test init.py
 ```
 
@@ -404,7 +408,7 @@ The validator checks that your session data conforms to the API spec and prints 
 cave test init.py
 ```
 
-Add targeted test cases to `cave_api/tests/` as your app grows to cover key commands and edge cases.
+Add targeted test cases to `tests/` as your app grows to cover key commands and edge cases.
 
 **Browser console** is useful when validation passes but the app still crashes (the page goes grey and only the app bar remains). Open the browser DevTools console and look for errors:
 
@@ -418,6 +422,6 @@ Navigate to the **Console** tab and inspect any log output to pinpoint the issue
 # Further Reading
 
 - [API Spec](https://mit-cave.github.io/cave_utils/cave_utils/api.html): full reference for all session data keys and values
-- [Examples](cave_api/examples/): 20+ working examples covering maps, charts, panes, and more
-- [Custom Mapping](cave_api/custom_mapping.md): instructions for custom map tiles and coordinate systems
+- [Examples](../cave_api/examples/): 20+ working examples covering maps, charts, panes, and more
+- [Custom Mapping](custom_mapping.md): instructions for custom map tiles and coordinate systems
 - [cave_utils on PyPI](https://pypi.org/project/cave-utils): the validation and builder utilities used in the API

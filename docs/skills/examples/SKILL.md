@@ -79,7 +79,7 @@ Not part of the curated set above and not shown in the in-app example browser, b
 
 ### After copying a pattern
 
-Cross-check the specific fields you changed against the [api-reference](../api-reference/SKILL.md) skill (or the matching file in `docs/cave_api_docs/`) — examples show *a* valid configuration, not every valid field. 
+Cross-check the specific fields you changed against the [api-reference](../api-reference/SKILL.md) skill (or the matching file in `docs/cave_api_docs/`) — examples show *a* valid configuration, not every valid field. When converting a freshly initialized app off the example selector into your own custom app in `cave_api/src/app.py`, see [start-app](../start-app/SKILL.md).
 
 If you edit a file inside `cave_api/examples/` itself, run `cave prettify` and then `cave test examples.py` — see the [lint](../lint/SKILL.md) and [test](../test/SKILL.md) skills.
 
