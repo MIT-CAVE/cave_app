@@ -5,7 +5,7 @@ description: Pick the right reference example from cave_api/examples/ before imp
 
 # Picking an Example
 
-`cave_api/examples/` contains 25+ working, validated `execute_command` implementations. Before writing new API code, find the closest match below, open it, and adapt it — copying a working pattern is faster and safer than building a prop schema from memory.
+`cave_api/examples/` contains 30+ working, validated `execute_command` implementations. Before writing new API code, find the closest match below, open it, and adapt it — copying a working pattern is faster and safer than building a prop schema from memory.
 
 > [!TIP]
 > **Token Efficiency**: Several examples (like `kitchen_sink.py` or `general_props_all.py`) are large files. Avoid loading an entire example file into context. Grep for the specific prop or component you need and inspect only the relevant lines.
@@ -23,6 +23,7 @@ If nothing here fits, grep the folder for the top-level `session_data` key or pr
 | `map_zindex.py` | Layering order between nodes, arcs, and geos |
 | `map_large_dataset.py` | Rendering a large number of map features performantly |
 | `map_custom_tiles.py` | Custom background image tiles with `CustomCoordinateSystem` |
+| `map_nodes_filter.py` | Filtering a node map feature |
 
 ### Panes & modals
 
@@ -32,6 +33,17 @@ If nothing here fits, grep the folder for the top-level `session_data` key or pr
 | `pane_modal.py` | A modal launched from the app bar |
 | `general_props_all.py` | Every prop type and variant in one pane — the canonical prop reference |
 | `general_props_all_advanced.py` | More advanced prop configurations, including loading markdown help content from `content/help/` |
+| `rich_text.py` | Markdown/rich text in prop names, help and helper text (`richText`) |
+
+### Layout customization
+
+See the [layout-design](../layout-design/SKILL.md) skill for the rules behind these.
+
+| Example | What it shows |
+|---|---|
+| `layout_sizing.py` | Where a prop's width/height can be set (prop `containerStyle`, item `containerStyle`/`width`/`height`, grid `gridTemplateColumns`), precedence between them, going below the 200px minimum width, `fullWidth` vs `propStyle.width` |
+| `layout_grid_templates.py` | Grid `style` overrides (fixed/`fr`/content-sized/responsive `auto-fit` columns, gaps, `maxWidthBy`), column/row spans, holes, nested grids that span, `gridTemplateAreas` dashboards |
+| `layout_fine_tuning.py` | Alignment (`justifySelf`/`alignSelf`/`justifyItems`), a table-like matrix (sticky header, zebra rows, highlighted cell, `untitled` cells), nested-selector `propStyle`, hover/emphasis styles, per-placement `container` overrides |
 
 ### Charts & outputs
 
@@ -41,6 +53,7 @@ If nothing here fits, grep the folder for the top-level `session_data` key or pr
 | `chart_grouped_outputs_date.py` | `groupedOutputs` grouped by date |
 | `chart_grouped_outputs_builder.py` | `GroupsBuilder` for constructing group hierarchies from flat data |
 | `chart_grouped_outputs_builder_date.py` | `DateGroupsBuilder`, the date-based counterpart |
+| `chart_grouped_outputs_filter.py` | Filtering on `groupedOutputs` |
 | `chart_global_outputs.py` | App-wide KPI-style `globalOutputs` |
 | `3_by_3_charts_grouped_outputs.py` | Complex multi-chart layout using `pamda` to project/pivot data before feeding `GroupsBuilder` |
 
@@ -66,8 +79,6 @@ Not part of the curated set above and not shown in the in-app example browser, b
 
 | Path | What it shows |
 |---|---|
-| `other_examples/future/chart_grouped_outputs_filter.py` | Filtering on `groupedOutputs` |
-| `other_examples/future/map_nodes_filter.py` | Filtering a node map feature |
 | `other_examples/future/map_feature_all_3D.py` | 3D map features |
 | `other_examples/map_feature_local_geojson/` | Loading a local GeoJSON file for a map feature, including a geojson-generation helper script |
 | `other_examples/map_many_nodes.py` | A map variant with a very large node count |
@@ -84,4 +95,4 @@ Cross-check the specific fields you changed against the [api-reference](../api-r
 If you edit a file inside `cave_api/examples/` itself, run `cave prettify` and then `cave test examples.py` — see the [lint](../lint/SKILL.md) and [test](../test/SKILL.md) skills.
 
 > [!TIP]
-> **Fast Single-Example Testing**: To test one example without waiting for all 25+ examples to validate via `cave test examples.py`, uncomment it under Option 3 in `cave_api/api.py` and run `cave prettify && cave test init.py`. Run `cave test examples.py` once finished for full regression coverage.
+> **Fast Single-Example Testing**: To test one example without waiting for all 30+ examples to validate via `cave test examples.py`, uncomment it under Option 3 in `cave_api/api.py` and run `cave prettify && cave test init.py`. Run `cave test examples.py` once finished for full regression coverage.
