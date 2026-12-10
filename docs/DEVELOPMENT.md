@@ -131,7 +131,7 @@ Add Python dependencies under `[project.optional-dependencies.api]` in `pyprojec
 
 ## Examples
 
-`cave_api/examples/` contains 25+ working examples — the best reference for how to construct any specific feature. See the [examples](.claude/skills/examples/SKILL.md) skill for a categorized guide to picking the right one before writing new API code.
+`cave_api/examples/` contains 30+ working examples — the best reference for how to construct any specific feature. See the [examples](.claude/skills/examples/SKILL.md) skill for a categorized guide to picking the right one before writing new API code.
 
 ---
 
@@ -148,7 +148,7 @@ cave_api/             ← API project folder (your app logic lives here)
   api.py              ← entry point (Option 1/2/3)
   src/                ← custom app code goes here
     app.py            ← minimal starting template
-  examples/           ← 25+ reference examples (keep intact)
+  examples/           ← 30+ reference examples (keep intact)
     selector/         ← example browser UI (infrastructure, not a template)
   data/               ← static data files
 tests/                ← test files
