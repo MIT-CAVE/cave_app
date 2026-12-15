@@ -696,7 +696,7 @@ def execute_command(session_data, socket, command="init", **kwargs):
                     },
                     "layout": {
                         "type": "grid",
-                        "numColumns": 5,
+                        "numColumns": 9,
                         "numRows": "auto",
                         "data": {
                             "col1Row1": {

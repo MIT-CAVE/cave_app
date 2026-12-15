@@ -528,7 +528,7 @@ def execute_command(session_data, socket, command="init", **kwargs):
                     # Create a custom grid layout for the pane items
                     "layout": {
                         "type": "grid",
-                        "numColumns": 5,
+                        "numColumns": 6,
                         "numRows": "auto",
                         "data": {
                             "col1Row1": {
