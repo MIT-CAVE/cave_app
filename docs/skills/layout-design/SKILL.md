@@ -51,7 +51,7 @@ The same prop can be placed several times (different layout keys, same `itemId`)
 | `itemId` | item | The prop key to place (required). |
 | `containerStyle` | item | CSS for the prop container, which **is** the grid cell (`gridArea`, alignment, borders, backgrounds, placement escape hatches...). |
 | `propStyle` | item | CSS for the prop element inside the container. |
-| `container` | item | Overrides the prop `container` (`vertical`, `horizontal`, `titled`, `untitled`, `none`) for this placement. |
+| `container` | item | Overrides the prop `container` (`vertical`, `horizontal`, `titled`, `untitled`, `minimal`, `none`) for this placement. |
 
 Props also accept `containerStyle` and `propStyle` in their definition. Before reaching for an escape hatch, check the dedicated prop keys: `placement` (position the prop element inside its container), `fullWidth`, `container`, `height` (lists).
 
@@ -88,6 +88,7 @@ cell placement := resolved line by line from all sources (see Spanning below)
 - **Prop minimum width:** every prop container has a `minWidth`, currently `200px`. `width` below that does nothing unless you also set `minWidth`.
 - **Holes:** leave a cell without an item and set explicit `numColumns`/`numRows` so the grid keeps its shape (or use `.` in `gridTemplateAreas`).
 - **Auto-placed items** (no `column`/`row`) flow with `gridAutoFlow: "row dense"` (or `"column dense"` if `numColumns` is `"auto"`). For responsive wrapping, an explicit `numColumns` is enough; with `numColumns: "auto"`, also override `gridAutoFlow: "row"` so items wrap into rows.
+- **Props left out of a layout are not shown** (the validator warns), unless a grid without `data` has room for them. When you add a prop to a pane that has a `layout`, add it to the layout too, or set `display: False` if it should stay hidden. A grid without `data` (e.g. `{"type": "grid", "numColumns": 2}`) shows the unlisted props in the order of `props`. With both `numColumns` and `numRows` fixed, it takes one per cell and leaves the rest to the next grid without `data`, and props that no grid has room for are not shown; otherwise it takes all that are left. Omitting `layout` entirely shows all props in one auto grid.
 - **Rich labels:** `help` is markdown by default, but names, subtitles and units are plain text unless `richText` is `True` (set it once in `settings.defaults`, or on a pane, grid or prop). The `layout_*.py` examples enable it app-wide so keys in labels render as code. With it on, escape a literal `$` as `"\\$"`.
 - **`propStyle`** is ignored by `nested` selectors and `coordinate` props; on `dropdown` it styles the inner select.
 - **`sx` features:** theme tokens (`"primary.main"`, `"background.paper"`), nested selectors (`"&:hover"`, `"& .MuiSlider-thumb"`) and spacing units (`"px": 2`) all work. Numbers ≤ 1 for `width`/`height` are percentages; prefer strings.
@@ -128,7 +129,7 @@ The `layout_*.py` examples are **feature showcases**. They put settings on layou
 6. **Omit defaults:** `numColumns`/`numRows` when `"auto"` already gives the intended shape, `pin: False`, `container: "vertical"`, and so on.
 7. **Omit positions only when they're implied:**
    - **Single-column grid:** drop `column`. Single-row grid: drop `row`.
-   - **Drop both** only if the layout keys already sort in display order: unplaced children are placed in *natural-sort order of their keys*, not in dict order. `item2` sorts before `item10`, but `price` sorts before `cost`.
+   - **Drop both** only if the `data` entries are already in display order: unplaced children are placed in *dict order*, not sorted by key (`item10` declared before `item2` stays before it).
    - **When in doubt, keep explicit `column`/`row`.** A wrong order is a silent bug; an extra key is not.
    - **Keep `numColumns`/`numRows` explicit** whenever the grid has deliberate holes, or the shape isn't obvious from the items.
 
@@ -168,4 +169,5 @@ The prop `container` controls the frame around a prop:
 - `"horizontal"`: title on the left, prop on the right.
 - `"titled"`: like vertical, without the background.
 - `"untitled"`: slim box without name/unit (good for table cells labelled by headers).
+- `"minimal"`: no frame, background or padding, and no name/unit, but keeps the `help` button beside the prop and still takes `containerStyle` (the default for `head` props).
 - `"none"`: the bare prop (no name, help or unit; `containerStyle` ignored).
