@@ -84,6 +84,7 @@ cell style     := containerStyle, then column/row/width/height applied on top
 - **200px floor:** every prop container has `minWidth: 200px`. `width` below that does nothing unless you also set `minWidth`.
 - **Holes:** leave a cell without an item and set explicit `numColumns`/`numRows` so the grid keeps its shape (or use `.` in `gridTemplateAreas`).
 - **Auto-placed items** (no `column`/`row`) flow with `gridAutoFlow: "row dense"` (or `"column dense"` if `numColumns` is `"auto"`). For responsive wrapping, an explicit `numColumns` is enough; with `numColumns: "auto"`, also override `gridAutoFlow: "row"` so items wrap into rows.
+- **Props left out of a layout are not shown** (the validator warns), unless a grid without `data` has room for them. When you add a prop to a pane that has a `layout`, add it to the layout too, or set `display: False` if it should stay hidden. A grid without `data` (e.g. `{"type": "grid", "numColumns": 2}`) shows the unlisted props in the order of `props`. With both `numColumns` and `numRows` fixed, it takes one per cell and leaves the rest to the next grid without `data`, and props that no grid has room for are not shown; otherwise it takes all that are left. Omitting `layout` entirely shows all props in one auto grid.
 - **Rich labels:** `help` is markdown by default, but names, subtitles and units are plain text unless `richText` is `True` (set it once in `settings.defaults`, or on a pane, grid or prop). The `layout_*.py` examples enable it app-wide so keys in labels render as code. With it on, escape a literal `$` as `"\\$"`.
 - **`propStyle`** is ignored by `nested` selectors and `coordinate` props; on `dropdown` it styles the inner select.
 - **`sx` features:** theme tokens (`"primary.main"`, `"background.paper"`), nested selectors (`"&:hover"`, `"& .MuiSlider-thumb"`) and spacing units (`"px": 2`) all work. Numbers ≤ 1 for `width`/`height` are percentages; prefer strings.
@@ -123,7 +124,7 @@ The `layout_*.py` examples are **feature showcases**. They put settings on layou
 6. **Omit defaults:** `numColumns`/`numRows` when `"auto"` already gives the intended shape, `pin: False`, `container: "vertical"`, and so on.
 7. **Omit positions only when they're implied:**
    - **Single-column grid:** drop `column`. Single-row grid: drop `row`.
-   - **Drop both** only if the layout keys already sort in display order: unplaced children are placed in *natural-sort order of their keys*, not in dict order. `item2` sorts before `item10`, but `price` sorts before `cost`.
+   - **Drop both** only if the `data` entries are already in display order: unplaced children are placed in *dict order*, not sorted by key (`item10` declared before `item2` stays before it).
    - **When in doubt, keep explicit `column`/`row`.** A wrong order is a silent bug; an extra key is not.
    - **Keep `numColumns`/`numRows` explicit** whenever the grid has deliberate holes, or the shape isn't obvious from the items.
 
