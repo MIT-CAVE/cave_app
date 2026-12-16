@@ -40,7 +40,7 @@ The same prop can be placed several times (different layout keys, same `itemId`)
 | Key | On | Description |
 |---|---|---|
 | `type` | both | `"grid"` (contains other elements) or `"item"` (holds a prop). |
-| `data` | grid | Child layout elements (required). |
+| `data` | grid | Child layout elements, rendered in dict order. Without it, the grid shows the props the layout leaves out (see **Props left out of a layout** below). |
 | `numColumns` / `numRows` | grid | `int` or `"auto"` (default, except the **root grid of a pane or modal, which defaults to `numColumns: 1`**). Prefer explicit ints when you place items with `column`/`row` or want holes. Items placed or spanning past a fixed count fall into implicit, content-sized tracks (the validator and the dev console warn). |
 | `column` / `row` | both | 1-based start position in the parent grid. Without it, the element is auto-placed. |
 | `columnSpan` / `rowSpan` | both | Number of columns/rows the element spans (positive int), starting at `column`/`row`, or auto-placed without them. **The way to span.** |
