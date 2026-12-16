@@ -908,8 +908,10 @@ def execute_command(
                         # and inline math (`$x^2$`). `richText` cascades from layouts to their props, and
                         # a prop can opt out with `"richText": False`. See `richText` in the API docs.
                         "richText": True,
-                        "numColumns": 5,
+                        "numColumns": 9,
                         "numRows": "auto",
+                        # Size each column to its widest prop, so the pane fits its content
+                        "maxWidthBy": "column",
                         "data": {
                             "col1Row1": {
                                 "type": "item",

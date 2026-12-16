@@ -16,11 +16,13 @@ How the renderer builds a grid (the starting point that `style` overrides):
 - The grid `style` is applied last, so any of these can be replaced.
 
 Spanning rules:
-- Spans use the `gridColumn`/`gridRow`/`gridArea` shorthands, in the item `containerStyle`, in
-  `propStyle` if the item `container` is `"none"`, or in the nested grid `style`.
-- Put the start line in the shorthand (`"2 / span 2"`, `"1 / -1"`) and leave out `column`/`row`
-  for that axis. `"span 2"` alone does not combine with `column`/`row`: CSS stores the span in
-  the start line, and the renderer overwrites it with `column`/`row` (no span).
+- Span with `columnSpan`/`rowSpan`, next to `column`/`row`, on items and nested grids alike,
+  whatever the prop `container`.
+- Grid placement in a style (`gridColumn`, `gridRow`, `gridArea`) is an escape hatch for what the
+  keys can't express, like `"1 / -1"` (full width) or named areas. It goes in the item
+  `containerStyle`, in `propStyle` if the item `container` is `"none"`, or in the nested grid
+  `style`, and it overrides the keys line by line (a bare `"span 2"` only replaces the end line,
+  so it still starts at `column`).
 
 Showcase, not a template: settings are placed on layout items and spelled out cell by cell so
 each technique is visible. When building an app, follow "Build the simplest layout that works"
@@ -189,10 +191,10 @@ def get_spans_and_holes_pane():
             "header": {
                 "name": "Full-width header (`gridColumn: 1 / -1`)",
                 "type": "head",
-                "help": "Spans every column. The empty cells at row 2/column 4 and row 4/column 1 are holes: no item is placed there, and `numColumns`/`numRows` are explicit so the grid keeps its shape.",
+                "help": "Spans every column, whatever `numColumns` is: an escape hatch, as `columnSpan` needs a fixed count. The empty cells at row 2/column 4 and row 4/column 1 are holes: no item is placed there, and `numColumns`/`numRows` are explicit so the grid keeps its shape.",
             },
             "region": {
-                "name": "Region (`gridRow: 2 / span 2`)",
+                "name": "Region (`rowSpan: 2`)",
                 "type": "selector",
                 "variant": "radio",
                 "options": {
@@ -204,7 +206,7 @@ def get_spans_and_holes_pane():
                 },
             },
             "budget": {
-                "name": "Budget (`gridColumn: 2 / span 2`)",
+                "name": "Budget (`columnSpan: 2`)",
                 "type": "num",
                 "variant": "slider",
                 "minValue": 0,
@@ -215,15 +217,16 @@ def get_spans_and_holes_pane():
             "sea": {"name": "Sea", "type": "toggle"},
             "rail": {"name": "Rail", "type": "toggle"},
             "progress": {
-                "name": "Progress",
+                "name": "Progress (`columnSpan: 3`, no container)",
                 "type": "num",
                 "variant": "slider",
                 "minValue": 0,
                 "maxValue": 100,
-                # With `container: "none"`, `containerStyle` is ignored: the span must be set
-                # through `propStyle`, which targets the prop element (the grid cell itself).
+                # With `container: "none"`, the prop element is the grid cell: `containerStyle`
+                # is ignored, and styles for the cell go in `propStyle`. The span keys work the
+                # same with or without a container.
                 "container": "none",
-                "propStyle": {"gridColumn": "2 / span 3", "px": 2},
+                "propStyle": {"px": 2},
             },
         },
         "values": {
@@ -245,26 +248,28 @@ def get_spans_and_holes_pane():
                     "row": 1,
                     "containerStyle": {"gridColumn": "1 / -1"},
                 },
-                # Each span carries its start line, so `column`/`row` is left out for that axis
                 "region": {
                     "type": "item",
                     "itemId": "region",
                     "column": 1,
-                    "containerStyle": {"gridRow": "2 / span 2"},
+                    "row": 2,
+                    "rowSpan": 2,
                 },
                 "budget": {
                     "type": "item",
                     "itemId": "budget",
+                    "column": 2,
                     "row": 2,
-                    "containerStyle": {"gridColumn": "2 / span 2"},
+                    "columnSpan": 2,
                 },
-                # A nested grid spanning three columns, through its own `style`
+                # A nested grid spans cells like an item
                 "modes": {
                     "type": "grid",
+                    "column": 2,
                     "row": 3,
+                    "columnSpan": 3,
                     "numColumns": 3,
                     "numRows": 1,
-                    "style": {"gridColumn": "2 / span 3"},
                     # Single-row grid: only `column` is needed (`rail` sorts before `sea`)
                     "data": {
                         "air": {"type": "item", "itemId": "air", "column": 1},
@@ -272,7 +277,13 @@ def get_spans_and_holes_pane():
                         "rail": {"type": "item", "itemId": "rail", "column": 3},
                     },
                 },
-                "progress": {"type": "item", "itemId": "progress", "row": 4},
+                "progress": {
+                    "type": "item",
+                    "itemId": "progress",
+                    "column": 2,
+                    "row": 4,
+                    "columnSpan": 3,
+                },
             },
         },
     }
@@ -281,8 +292,9 @@ def get_spans_and_holes_pane():
 # ---------------------------------------------------------------------------
 # Pane 3: Template areas
 # ---------------------------------------------------------------------------
-# Named areas make complex arrangements readable. Items are placed with `gridArea` instead of
-# `column`/`row` (leave those out: they would override the area start). A `.` marks a hole.
+# Named areas make complex arrangements readable. Items are placed with `gridArea`, which sets
+# all four grid lines, so `column`/`row` aren't needed (they would be overridden). A `.` marks a
+# hole.
 def get_template_areas_pane():
     return {
         "name": "Template Areas",
