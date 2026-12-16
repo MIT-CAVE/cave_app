@@ -45,7 +45,7 @@ The same prop can be placed several times (different layout keys, same `itemId`)
 | `column` / `row` | both | 1-based start position in the parent grid. Without it, the element is auto-placed. |
 | `columnSpan` / `rowSpan` | both | Number of columns/rows the element spans (positive int), starting at `column`/`row`, or auto-placed without them. **The way to span.** |
 | `width` / `height` | both | Any CSS size (`"240px"`, `"20rem"`). On items, sizes this placement only, *on top of* any prop-level `containerStyle` (other rules are kept). Prefer them over a `containerStyle` that only holds a size. |
-| `maxWidthBy` | grid | `"grid"` (default: columns share width, `1fr`) or `"column"` (columns hug content, `auto`). |
+| `maxWidthBy` | grid | `"grid"` (default: columns share width, `1fr`) or `"column"` (columns hug content, `auto`). In a content-sized pane, `"grid"` makes **every column as wide as the widest one**, so prefer `"column"` for many columns of uneven content. |
 | `maxHeightBy` | grid | `"row"` (default: rows hug content) or `"grid"` (rows share height, `1fr`). |
 | `style` | grid | CSS for the grid element, applied **last** (overrides the generated `gridTemplateColumns/Rows`, `gap: 12px`, `gridAutoFlow`). On items it is a deprecated alias of `containerStyle`. |
 | `itemId` | item | The prop key to place (required). |
@@ -83,9 +83,9 @@ cell placement := resolved line by line from all sources (see Spanning below)
   - **Precedence:** prop-level style < `column`/`row`/`columnSpan`/`rowSpan` < item `containerStyle` (or `propStyle` with no container) / grid `style`. Each source replaces only the lines it sets: `"3 / span 1"` replaces both, a bare `"span 2"` or `gridColumnEnd` only the end, `gridArea` all four.
   - **Within one style**, the more specific property wins regardless of key order: `gridArea` < `gridColumn`/`gridRow` < longhands.
   - Malformed values (`"1 / 2 / 3"`) are ignored, with a dev-console warning.
-- **Fixed track counts:** an item placed or spanning past `numColumns`/`numRows` lands in implicit tracks sized to their content (often clipped at the 200px container floor). Remember that **a pane or modal root grid without `numColumns` has one column**. Set it to the count you use, or `"auto"`.
+- **Fixed track counts:** an item placed or spanning past `numColumns`/`numRows` lands in implicit tracks sized to their content, outside `maxWidthBy`. A content-sized pane hides this, but in a width-constrained container those tracks shrink to the prop minimum width and clip. Remember that **a pane or modal root grid without `numColumns` has one column**. Set it to the count you use, or `"auto"`. Raising it on a `1fr` grid widens a content-sized pane (see `maxWidthBy`); add `maxWidthBy: "column"` if the columns differ in width.
 - **`container: "none"`** (and `num` `icon`/`iconCompact` variants, which have no container): `containerStyle` is ignored, and the prop element is the grid cell. Put sizes and placement escape hatches in `propStyle`. With a container, placement in `propStyle` has no effect (dev-console warning).
-- **200px floor:** every prop container has `minWidth: 200px`. `width` below that does nothing unless you also set `minWidth`.
+- **Prop minimum width:** every prop container has a `minWidth`, currently `200px`. `width` below that does nothing unless you also set `minWidth`.
 - **Holes:** leave a cell without an item and set explicit `numColumns`/`numRows` so the grid keeps its shape (or use `.` in `gridTemplateAreas`).
 - **Auto-placed items** (no `column`/`row`) flow with `gridAutoFlow: "row dense"` (or `"column dense"` if `numColumns` is `"auto"`). For responsive wrapping, an explicit `numColumns` is enough; with `numColumns: "auto"`, also override `gridAutoFlow: "row"` so items wrap into rows.
 - **Rich labels:** `help` is markdown by default, but names, subtitles and units are plain text unless `richText` is `True` (set it once in `settings.defaults`, or on a pane, grid or prop). The `layout_*.py` examples enable it app-wide so keys in labels render as code. With it on, escape a literal `$` as `"\\$"`.
