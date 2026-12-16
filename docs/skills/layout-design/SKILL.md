@@ -52,7 +52,7 @@ The same prop can be placed several times (different layout keys, same `itemId`)
 | `itemId` | item | The prop key to place (required). |
 | `containerStyle` | item | CSS for the prop container, which **is** the grid cell (spans, `gridArea`, alignment, borders, backgrounds...). |
 | `propStyle` | item | CSS for the prop element inside the container. |
-| `container` | item | Overrides the prop `container` (`vertical`, `horizontal`, `titled`, `untitled`, `none`) for this placement. |
+| `container` | item | Overrides the prop `container` (`vertical`, `horizontal`, `titled`, `untitled`, `minimal`, `none`) for this placement. |
 
 Props also accept `containerStyle` and `propStyle` in their definition. Before reaching for an escape hatch, check the dedicated prop keys: `placement` (position the prop element inside its container), `fullWidth`, `container`, `height` (lists).
 
@@ -163,4 +163,5 @@ The prop `container` controls the frame around a prop:
 - `"horizontal"`: title on the left, prop on the right.
 - `"titled"`: like vertical, without the background.
 - `"untitled"`: slim box without name/unit (good for table cells labelled by headers).
+- `"minimal"`: no frame, background or padding, and no name/unit, but keeps the `help` button beside the prop and still takes `containerStyle` (the default for `head` props).
 - `"none"`: the bare prop (no name, help or unit; `containerStyle` ignored).
