@@ -314,7 +314,7 @@ def execute_command(
                             "help": "Watch an overview of MIT CAVE Lab's mission and research initiatives",
                         },
                         "audioExample": {
-                            "name": "MIT CAVE Lab Soundtrack",
+                            "name": "Featured Recording",
                             "subtitle": "This example uses the `media`'s `audio` variant",
                             "type": "media",
                             "variant": "audio",
