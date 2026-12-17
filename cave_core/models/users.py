@@ -173,8 +173,12 @@ class CustomUser(AbstractUser):
             prev_session.update_user_ids()
         # Query all session data:
         # Broadcast the new session data
-        self.broadcast_current_session_info()
-        session.broadcast_changed_data(previous_versions={}, force_overwrite=True)
+        is_executing = self.broadcast_current_session_info()
+        session.broadcast_changed_data(
+            previous_versions={},
+            broadcast_loading=not is_executing,
+            force_overwrite=True,
+        )
 
     @type_enforced.Enforcer
     def create_session(self, session_name: str, team_id: int | str, session_description: str = ""):
@@ -330,17 +334,20 @@ class CustomUser(AbstractUser):
         Let the user know their current session info (id and loading status)
         """
         session_id = self.session_id
+        is_executing = cache.get(f"session:{session_id}:executing", False)
         CaveWSBroadcaster(self).broadcast(
             event="updateSessions",
             data={"data_path": ["session_id"], "data": session_id},
         )
-        CaveWSBroadcaster(self).broadcast(
-            event="updateLoading",
-            data={
-                "data_path": ["session_loading"],
-                "data": cache.get(f"session:{session_id}:executing", False),
-            },
-        )
+        if is_executing:
+            CaveWSBroadcaster(self).broadcast(
+                event="updateLoading",
+                data={
+                    "data_path": ["session_loading"],
+                    "data": True,
+                },
+            )
+        return is_executing
 
     #############################################
     # Access Utils

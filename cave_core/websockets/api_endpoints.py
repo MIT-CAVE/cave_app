@@ -41,9 +41,12 @@ def get_session_data(request):
         session = request.user.get_or_create_personal_session()
     else:
         # Update the user about their session info
-        request.user.broadcast_current_session_info()
-    # Broadcast any changed session data
-    session.broadcast_changed_data(previous_versions=data_versions)
+        is_executing = request.user.broadcast_current_session_info()
+        # Broadcast any changed session data
+        session.broadcast_changed_data(
+            previous_versions=data_versions,
+            broadcast_loading=not is_executing,
+        )
 
 
 @ws_api_app
