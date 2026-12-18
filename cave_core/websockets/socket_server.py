@@ -1,5 +1,8 @@
 from django.conf import settings
+from django.db import connections
+import threading
 
+from cave_core.utils.server_heartbeat import check_or_recover_session
 from .commands import get_command
 from django_sockets.sockets import BaseSocketServer
 
@@ -49,6 +52,22 @@ class SocketServer(BaseSocketServer):
         self.channel_id = str(user.id)
         self.subscribe(self.channel_id)
         print(f"SOCKET CONNECTION OPENED")
+        if user.session_id is not None:
+            session_id = user.session_id
+
+            def _deferred_check():
+                try:
+                    check_or_recover_session(
+                        session_id,
+                        spawn_watchdog=True,
+                        broadcast_overwrite_on_recover=True,
+                    )
+                finally:
+                    connections.close_all()
+
+            timer = threading.Timer(0.25, _deferred_check)
+            timer.daemon = True
+            timer.start()
 
     def disconnect(self, code=1000):
         # No unsubscribe needed since the channel will be deleted when the user disconnects

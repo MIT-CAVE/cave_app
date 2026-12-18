@@ -8,8 +8,8 @@ Note: Import and execution order is very important in this file:
 1) Set settings module before importing get_asgi_application
 2) Import get_asgi_application to initialize Django ASGI application
 3) Optional: Wrap the ASGI application with the static files handler if not in production mode
-4) Import and get the websocket ASGI application from cave_core
-5) Create the protocol router to route between HTTP and WebSocket protocols
+4) Start the per-process server heartbeat and get the websocket ASGI application from cave_core
+5) Create the protocol router and wrap it with an ASGI lifespan handler for startup/shutdown heartbeat hooks
 """
 
 import os
@@ -47,16 +47,37 @@ if not settings.PRODUCTION_MODE:
 
 
 # Get the websocket ASGI application from cave_core
+from cave_core.utils.server_heartbeat import start_heartbeat, stop_heartbeat
 from cave_core.websockets.app import get_ws_asgi_application
 
+start_heartbeat()
 ws_asgi_app = get_ws_asgi_application()
 
 # Create the protocol router to route between HTTP and WebSocket protocols
 from django_sockets.utils import ProtocolTypeRouter
 
-application = ProtocolTypeRouter(
+_protocol_router = ProtocolTypeRouter(
     {
         "http": asgi_app,
         "websocket": ws_asgi_app,
     }
 )
+
+
+async def application(scope, receive, send):
+    """
+    Top-level ASGI entrypoint handling lifespan startup/shutdown hooks
+    for the server heartbeat and delegating HTTP/WebSocket traffic.
+    """
+    if scope["type"] == "lifespan":
+        while True:
+            message = await receive()
+            if message["type"] == "lifespan.startup":
+                start_heartbeat()
+                await send({"type": "lifespan.startup.complete"})
+            elif message["type"] == "lifespan.shutdown":
+                stop_heartbeat()
+                await send({"type": "lifespan.shutdown.complete"})
+                return
+    else:
+        await _protocol_router(scope, receive, send)
