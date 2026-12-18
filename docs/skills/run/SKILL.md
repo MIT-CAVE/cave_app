@@ -64,7 +64,8 @@ While `cave run` is active, it maintains a rotating log file. Inspect logs witho
 The app lives at `http://localhost:8000/cave/` — Chrome is the only fully supported browser.
 
 - Most of the app requires being logged in. The default admin's credentials are in this project's `.env` (`DJANGO_ADMIN_USERNAME` / `DJANGO_ADMIN_PASSWORD`) — treat `.env` as a secrets file: look up a specific key if you need it, don't cat/print/paste its full contents into chat or logs.
-- After login, click the app-page icon, then the examples switcher (three sliders, top left) to browse the bundled `cave_api/examples/` — see the [examples](../examples/SKILL.md) skill.
+- After login, click the app-page icon. If `cave_api/api.py` is still set to Option 1 (default), use the examples switcher (three sliders, top left) to browse the bundled `cave_api/examples/` — see [examples](../examples/SKILL.md). Once migrated to a custom app (Option 2, see [start-app](../start-app/SKILL.md)), your `cave_api/src/app.py` renders directly.
+- Python edits in `cave_api/` hot-reload automatically, but changes to `pyproject.toml` (see [add-dependencies](../add-dependencies/SKILL.md)), `cave_api/data/`, or `Dockerfile` require restarting `cave run`.
 - A blank/grey screen after load means a frontend error, not necessarily a Python one — see the [debug](../debug/SKILL.md) skill (start with the browser console, `Ctrl+Shift+i`).
 
 `cave prettify && cave test init.py` (see [lint](../lint/SKILL.md) and [test](../test/SKILL.md)) validates your `execute_command` output headlessly and is faster for iterating on API changes. Reach for a real run when you need to see the rendered UI itself, not just validate the schema. Note that `cave test` runs in a separate test environment and can run concurrently while `cave run` is actively serving.

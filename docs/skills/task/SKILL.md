@@ -130,11 +130,14 @@ cave task kill-all
 
 ### 7. Stop or Reset the Task Server
 
+> [!IMPORTANT]
+> Both `cave task stop` and `cave task reset` are state-modifying commands — always confirm with the user before running them (see [cave-cli](../cave-cli/SKILL.md)).
+
 ```sh
 # Stop the background task server
 cave task stop
 
-# Reset the task runner environment (after Dockerfile, dependency, or DB model changes)
+# Reset the task runner environment (after Dockerfile, pyproject.toml dependency, or DB model changes)
 cave task reset
 ```
 
@@ -143,5 +146,6 @@ cave task reset
 ## See Also
 - [test](../test/SKILL.md) — Running automated test suites via the task runner.
 - [lint](../lint/SKILL.md) — Running code formatting (`cave prettify`) via the task runner.
+- [add-dependencies](../add-dependencies/SKILL.md) — Adding API Python packages and rebuilding the task runner image.
 - [debug](../debug/SKILL.md) — Debugging server and task failures.
 - [cave-cli](../cave-cli/SKILL.md) — Full CLI command reference.

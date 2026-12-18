@@ -8,14 +8,38 @@ from django.utils.translation import gettext_lazy as _
 
 # Internal Imports
 from cave_app.storage_backends import PublicMediaStorage
-from cave_core.models.cache import cache
 from cave_core.models.sessions import Sessions
+from cave_core.utils.server_heartbeat import check_or_recover_session
 from cave_core.websockets.cave_ws_broadcaster import CaveWSBroadcaster
 
 # External Imports
 from datetime import datetime, timedelta, timezone
 from rest_framework.authtoken.models import Token
 import type_enforced
+
+
+def get_default_user_status():
+    """
+    Get the default status for a new user based on Globals.default_access
+    """
+    try:
+        from cave_core.models.globals import Globals
+
+        return "accepted" if Globals.get_solo().default_access else "pending"
+    except Exception:
+        return "pending"
+
+
+def get_default_email_validated():
+    """
+    Get the default email_validated value for a new user based on Globals.default_email_validated
+    """
+    try:
+        from cave_core.models.globals import Globals
+
+        return Globals.get_solo().default_email_validated
+    except Exception:
+        return True
 
 
 class CustomUser(AbstractUser):
@@ -57,12 +81,12 @@ class CustomUser(AbstractUser):
             ("accepted", "accepted"),
             ("declined", "declined"),
         ],
-        default="pending",
+        default=get_default_user_status,
     )
     email_validated = models.BooleanField(
         _("Email Validated"),
         help_text=_("Has the user validated their email?"),
-        default=False,
+        default=get_default_email_validated,
     )
     get_multi_team_sessions = models.BooleanField(
         _("Get Multi Team Sessions"),
@@ -149,8 +173,12 @@ class CustomUser(AbstractUser):
             prev_session.update_user_ids()
         # Query all session data:
         # Broadcast the new session data
-        self.broadcast_current_session_info()
-        session.broadcast_changed_data(previous_versions={}, force_overwrite=True)
+        is_executing = self.broadcast_current_session_info()
+        session.broadcast_changed_data(
+            previous_versions={},
+            broadcast_loading=not is_executing,
+            force_overwrite=True,
+        )
 
     @type_enforced.Enforcer
     def create_session(self, session_name: str, team_id: int | str, session_description: str = ""):
@@ -281,8 +309,7 @@ class CustomUser(AbstractUser):
         team, team_created = Teams.objects.get_or_create(
             name=f"{self.username} - Personal", is_personal_team=True
         )
-        if team_created:
-            team.add_user(self)
+        team.add_user(self)
         return team
 
     def get_or_create_personal_team(self):
@@ -297,25 +324,36 @@ class CustomUser(AbstractUser):
         team = self.get_or_create_personal_team()
         team_sessions = team.get_sessions()
         if len(team_sessions) > 0:
-            return team_sessions[0]
+            session = team_sessions[0]
+            self.switch_session_no_validation(session)
+            return session
         return self.create_session(session_name=f"Initial Session", team_id=team.id)
 
     def broadcast_current_session_info(self):
         """
-        Let the user know their current session info (id and loading status)
+        Let the user know their current session info (id and loading status).
+        Checks for and recovers stale locks from dead servers, and returns
+        whether the session is currently executing on a live server.
         """
         session_id = self.session_id
+        is_executing = check_or_recover_session(
+            session_id,
+            spawn_watchdog=True,
+            broadcast_overwrite_on_recover=True,
+        )
         CaveWSBroadcaster(self).broadcast(
             event="updateSessions",
             data={"data_path": ["session_id"], "data": session_id},
         )
-        CaveWSBroadcaster(self).broadcast(
-            event="updateLoading",
-            data={
-                "data_path": ["session_loading"],
-                "data": cache.get(f"session:{session_id}:executing", False),
-            },
-        )
+        if is_executing:
+            CaveWSBroadcaster(self).broadcast(
+                event="updateLoading",
+                data={
+                    "data_path": ["session_loading"],
+                    "data": True,
+                },
+            )
+        return is_executing
 
     #############################################
     # Access Utils

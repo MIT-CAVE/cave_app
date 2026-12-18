@@ -12,6 +12,11 @@ from cave_core.utils.constants import (
     api_keys_set,
     background_api_keys_set,
 )
+from cave_core.utils.server_heartbeat import (
+    SERVER_ID,
+    check_or_recover_session,
+    start_heartbeat,
+)
 from cave_core.websockets.cave_ws_broadcaster import CaveWSBroadcaster
 from cave_utils import Validator
 
@@ -76,8 +81,12 @@ class Sessions(models.Model):
             - What: If True, the session will be unblocked from execution status when set to False even if it was blocked due to execution status
             - Default: False
         """
-        self.__dict__["is_executing"] = cache.get(f"session:{self.id}:executing", False)
         if value:
+            self.__dict__["is_executing"] = check_or_recover_session(
+                self.id,
+                spawn_watchdog=True,
+                broadcast_overwrite_on_recover=False,
+            )
             if self.__dict__["is_executing"]:
                 self.broadcast_loading(True)
                 # Create a block for the loading state to prevent this error from killing the execution block
@@ -85,10 +94,12 @@ class Sessions(models.Model):
                 raise Exception(
                     "Oops! This session is already executing a task. Please wait for it to finish."
                 )
-            cache.set(f"session:{self.id}:executing", True)
+            start_heartbeat()
+            cache.set(f"session:{self.id}:executing", SERVER_ID)
             self.__dict__["is_executing"] = True
             self.broadcast_loading(True)
         else:
+            self.__dict__["is_executing"] = bool(cache.get(f"session:{self.id}:executing", False))
             if override_block:
                 self.__dict__["__blocked_due_to_execution__"] = False
             if self.__dict__.get("__blocked_due_to_execution__"):
@@ -398,7 +409,12 @@ class Sessions(models.Model):
         )
         socket = CaveWSBroadcaster(self)
         command_output = execute_command(
-            session_data=session_data, command=command, socket=socket, mutate_dict=mutate_dict
+            session_data=session_data,
+            command=command,
+            socket=socket,
+            mutate_dict=mutate_dict,
+            cache=cache,
+            session_id=self.id,
         )
         # Ensure that no reserved api keys are returned
         background_api_keys_used = [k for k in command_output if k in background_api_keys_set]
@@ -408,10 +424,20 @@ class Sessions(models.Model):
             )
         # Pop out kwargs for use but not for storage
         extraKwargs = command_output.pop("extraKwargs", command_output.pop("kwargs", {}))
+        wipe_existing = extraKwargs.get("wipeExisting", settings.DEFAULT_WIPE_EXISTING)
+        # If a pre-command mutation was deferred in memory, ensure it is persisted when not wiped
+        mutated_data_name = mutate_dict.get("data_name")
+        if (
+            not wipe_existing
+            and mutated_data_name
+            and mutated_data_name not in command_output
+            and mutated_data_name in self.__dict__.get("data", {})
+        ):
+            command_output[mutated_data_name] = self.__dict__["data"][mutated_data_name]
         # Update the session data with the command output
         self.replace_data(
             data=command_output,
-            wipeExisting=extraKwargs.get("wipeExisting", settings.DEFAULT_WIPE_EXISTING),
+            wipeExisting=wipe_existing,
         )
 
         # Validate if in debug + live api validation mode
@@ -446,6 +472,7 @@ class Sessions(models.Model):
         data_value=None,
         ignore_version=False,
         create_missing_cache_keys=False,
+        persist=True,
     ):
         """
         Mutate a specific data_name inside of this session
@@ -477,6 +504,10 @@ class Sessions(models.Model):
             - What: If True, the function will create missing cache keys with empty dictionaries
             - Note: This is useful for creating missing data structures when syncing from local state
             - Default: False
+        - `persist`:
+            - Type: bool
+            - What: If True, immediately persists the mutated data to cache via `replace_data`. If False, updates only the in-memory session data cache (used when an `api_command` immediately follows so a server crash leaves Redis at the prior state).
+            - Default: True
         """
         # print('==MUTATE==')
         data = self.get_data(
@@ -489,10 +520,14 @@ class Sessions(models.Model):
             )
         if not ignore_version and versions.get(data_name) != data_version:
             return {"synch_error": True}
-        self.replace_data(
-            data={data_name: pamda.assocPath(path=data_path, value=data_value, data=data)},
-            wipeExisting=False,
-        )
+        mutated_data = pamda.assocPath(path=data_path, value=data_value, data=data)
+        if persist:
+            self.replace_data(
+                data={data_name: mutated_data},
+                wipeExisting=False,
+            )
+        else:
+            self.__dict__.setdefault("data", {})[data_name] = mutated_data
         # print('==MUTATE END==')
 
     def get_associated_sessions(self, user=None):

@@ -151,8 +151,9 @@ graph TD
 
 | Error Sign / Message | Probable Cause | How to Fix |
 |---|---|---|
-| `Exception: Test Exception!` | Pressed the simulated "Outlined Button Example" | None. Built-in demo error triggered from [kitchen_sink.py](../../cave_api/examples/kitchen_sink.py). |
+| `Exception: Test Exception!` | Pressed the simulated "Outlined Button Example" | None. Built-in demo error triggered from [kitchen_sink.py](../../../cave_api/examples/kitchen_sink.py). |
 | `KeyError: '...'` | Accessing a missing key in `session_data` (e.g. `session_data['panes']['data']`) | Check if key exists using `.get()` or check initial dictionary in `init.py`. |
+| `ModuleNotFoundError: No module named '...'` | Package missing from `pyproject.toml` (`[project.optional-dependencies].api`), or container/task runner image hasn't been rebuilt since adding it | Confirm with the user and add the package via [add-dependencies](../add-dependencies/SKILL.md), then restart `cave run` (and `cave task reset` for tests, with user confirmation). |
 | `AttributeError: 'NoneType' object has no attribute '...'` | Expecting an object but received `None` | Add defensive checks (`if obj is not None:`) before reading properties. |
 | Page loads with blank/grey screen | Frontend JavaScript runtime crash | Open Chrome DevTools (`Ctrl+Shift+I`) → **Console** tab. Identify the React/JS error (often caused by invalid nested layout values or missing required props). Refer to the [layout-design](../layout-design/SKILL.md) skill. |
 | Server hangs on boot / doesn't respond | DB migration or container lock issue | Inspect recent logs with `cave logs -n 50`. If stuck, stop with `cave kill` or reset with `cave reset` (destructive, ask user first). |
