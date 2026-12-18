@@ -6,7 +6,7 @@
 # sending messages to the user, and a command string. It must return
 # the updated session_data dict.
 #
-# See cave_api/README.md for full documentation and examples.
+# See docs/API_README.md and cave_api/examples/ for full documentation and examples.
 
 
 def execute_command(session_data, socket, command="init", **kwargs):

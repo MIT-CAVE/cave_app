@@ -41,9 +41,12 @@ def get_session_data(request):
         session = request.user.get_or_create_personal_session()
     else:
         # Update the user about their session info
-        request.user.broadcast_current_session_info()
-    # Broadcast any changed session data
-    session.broadcast_changed_data(previous_versions=data_versions)
+        is_executing = request.user.broadcast_current_session_info()
+        # Broadcast any changed session data
+        session.broadcast_changed_data(
+            previous_versions=data_versions,
+            broadcast_loading=not is_executing,
+        )
 
 
 @ws_api_app
@@ -138,6 +141,8 @@ def mutate_session(request):
                 # Allow missing cache keys to be created in the cache if they are are top level keys not in the cache yet
                 # (prevents mutation errors when syncing new data structures from local state)
                 create_missing_cache_keys=data_name in api_keys_set,
+                # Defer persisting to Redis when an api_command follows so a hard server crash leaves Redis untouched
+                persist=api_command is None,
                 **mutate_dict,
             )
             if response:

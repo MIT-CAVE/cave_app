@@ -10,6 +10,7 @@ This app runs in Docker, managed entirely through the `cave` CLI — not `docker
 - [task](../task/SKILL.md) for inspecting and managing background tasks and the task runner
 - [test](../test/SKILL.md) for running automated test suites
 - [lint](../lint/SKILL.md) for code formatting (`cave prettify`)
+- [add-dependencies](../add-dependencies/SKILL.md) for adding API Python packages in `pyproject.toml` and rebuilding containers
 - [debug](../debug/SKILL.md) for diagnosing server errors, task failures, and validation issues
 
 The background task runner executes tasks (`cave test`, `cave prettify`, `cave task start`) sequentially in an isolated container environment, allowing tests and tasks to run concurrently alongside `cave run` without container or port conflicts.
