@@ -82,14 +82,14 @@ An upgraded project can run mixed component versions under certain conditions:
 
 ### Upgrading Static and Utils Independently
 
-If you need a new feature from a newer static bundle or updated validation utilities (e.g., a new chart component or validator bug fix available in `cave_static 3.7.0` or `cave_utils 3.7.0`), you can upgrade them **without** performing a full `cave_app` Django server upgrade.
+If you need a new feature from a newer static bundle or updated validation utilities (e.g., a new chart component or validator bug fix available in `cave_static 3.7.1` or `cave_utils 3.7.0`), you can upgrade them **without** performing a full `cave_app` Django server upgrade.
 
 #### 1. Upgrading `cave_static` version:
 To route the app to a newer static build hosted on the CDN:
   Open `.env` and update the `STATIC_APP_URL` and `STATIC_APP_URL_PATH` variables:
   ```env
   STATIC_APP_URL='https://builds.mitcave.com'
-  STATIC_APP_URL_PATH='3.7.0/index.html'
+  STATIC_APP_URL_PATH='3.7.1/index.html'
   ```
   Then, run `cave reset` to rebuild the database and apply the environment variable changes. Make sure the user is aware that this is a destructive operation that will reset the database and any local state.
 

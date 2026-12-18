@@ -696,8 +696,10 @@ def execute_command(session_data, socket, command="init", **kwargs):
                     },
                     "layout": {
                         "type": "grid",
-                        "numColumns": 5,
+                        "numColumns": 9,
                         "numRows": "auto",
+                        # Size each column to its widest prop, so the pane fits its content
+                        "maxWidthBy": "column",
                         "data": {
                             "col1Row1": {
                                 "type": "item",
