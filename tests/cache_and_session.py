@@ -36,6 +36,12 @@ class MemoryCacheBackend:
     def set(self, key, value, timeout=None):
         self._store[key] = value
 
+    def add(self, key, value, timeout=None):
+        if key in self._store:
+            return False
+        self._store[key] = value
+        return True
+
     def delete(self, key):
         self._store.pop(key, None)
 
@@ -186,9 +192,12 @@ def test_session_in_memory_caching():
     session = Sessions(id=999, name="Test Session")
     # Patch global cache model with test_cache
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         # Prepopulate cache in Redis/Memory
@@ -200,7 +209,9 @@ def test_session_in_memory_caching():
         # 1. Acquire Lock
         session.set_loading(True)
         assert session.__dict__.get("is_executing") is True, "Session is_executing should be True"
-        assert test_cache.get("session:999:executing") is True, "Cache lock should be True"
+        assert (
+            test_cache.get("session:999:executing") == heartbeat_module.SERVER_ID
+        ), "Cache lock should store SERVER_ID"
 
         # 2. First get_data reads from cache and populates __dict__["data"]
         data1 = session.get_data(keys=["settings", "panes"])
@@ -225,7 +236,9 @@ def test_session_in_memory_caching():
         assert "data" not in session.__dict__, "data cache should be cleaned up on unlock"
         assert "versions" not in session.__dict__, "versions cache should be cleaned up on unlock"
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ Session in-memory caching and lock lifecycle passed")
 
@@ -238,9 +251,12 @@ def test_smart_delta_versioning():
     test_cache = StandaloneCache()
 
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         session = Sessions(id=888, name="Delta Session")
@@ -293,7 +309,9 @@ def test_smart_delta_versioning():
 
         session.set_loading(False)
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ Smart delta versioning and in-place mutation passed")
 
@@ -306,9 +324,12 @@ def test_wipe_existing_pruning():
     test_cache = StandaloneCache()
 
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         session = Sessions(id=777, name="Wipe Session")
@@ -351,7 +372,9 @@ def test_wipe_existing_pruning():
 
         session.set_loading(False)
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ wipeExisting pruning passed")
 
@@ -364,9 +387,12 @@ def test_session_mutations():
     test_cache = StandaloneCache()
 
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         session = Sessions(id=666, name="Mutate Session")
@@ -414,7 +440,9 @@ def test_session_mutations():
 
         session.set_loading(False)
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ Session mutation logic passed")
 
@@ -476,9 +504,12 @@ def test_concurrent_lock_rejection():
     test_cache = StandaloneCache()
 
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         session = Sessions(id=555, name="Lock Session")
@@ -501,7 +532,9 @@ def test_concurrent_lock_rejection():
         session.set_loading(False, override_block=True)
         assert session.__dict__.get("is_executing") is False
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ Concurrent execution lock rejection passed")
 
@@ -514,9 +547,12 @@ def test_key_filtering_and_missing_creation():
     test_cache = StandaloneCache()
 
     from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
 
     old_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
     sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
 
     try:
         session = Sessions(id=444, name="Filter Session")
@@ -567,7 +603,9 @@ def test_key_filtering_and_missing_creation():
 
         session.set_loading(False)
     finally:
+        heartbeat_module.stop_heartbeat()
         sessions_module.cache = old_cache
+        heartbeat_module.cache = old_hb_cache
 
     print("✔ Key filtering and missing key creation passed")
 
@@ -607,6 +645,132 @@ def test_large_payload_fidelity():
 
 
 # =====================================================================
+# Test 10: Server Heartbeat, Hard-Kill Recovery & On-Demand Watchdog
+# =====================================================================
+def test_heartbeat_and_crash_recovery():
+    print("Testing Server Heartbeat, Hard-Kill Recovery & On-Demand Watchdog...")
+    test_cache = StandaloneCache()
+
+    from cave_core.models import sessions as sessions_module
+    from cave_core.utils import server_heartbeat as heartbeat_module
+
+    old_sessions_cache = sessions_module.cache
+    old_hb_cache = heartbeat_module.cache
+    old_interval = heartbeat_module.HEARTBEAT_INTERVAL
+    sessions_module.cache = test_cache
+    heartbeat_module.cache = test_cache
+    heartbeat_module.HEARTBEAT_INTERVAL = 0.05
+
+    try:
+        # 1. Deferred mutation (persist=False) keeps Redis untouched on crash
+        import copy
+
+        session = Sessions(id=222, name="Crash Recovery Session")
+        test_cache.set("session:222:user_ids", ["101"])
+        session.replace_data(data={"panes": {"values": {"slider": 10}}}, wipeExisting=True)
+        # Decouple in-memory dict from MemoryCacheBackend's reference to mirror Redis serialization
+        test_cache.set("session:222:data:panes", copy.deepcopy(test_cache.get("session:222:data:panes")))
+        v_before = session.get_versions()["panes"]
+
+        res = session.mutate(
+            data_version=v_before,
+            data_name="panes",
+            data_path=["values", "slider"],
+            data_value=99,
+            persist=False,
+        )
+        assert res is None, "Deferred mutate should succeed"
+        assert (
+            session.__dict__["data"]["panes"]["values"]["slider"] == 99
+        ), "In-memory cache should reflect deferred mutation"
+        assert (
+            test_cache.get("session:222:data:panes")["values"]["slider"] == 10
+        ), "Redis must remain untouched before execute_command completes"
+        assert (
+            test_cache.get("session:222:versions")["panes"] == v_before
+        ), "Redis versions must remain untouched before execute_command completes"
+
+        # 2. Immediate recovery when owning server is already dead
+        dead_server = "dead_server_0001"
+        test_cache.set("session:222:executing", dead_server)
+        is_exec = heartbeat_module.check_or_recover_session(
+            222,
+            spawn_watchdog=True,
+            broadcast_overwrite_on_recover=False,
+        )
+        assert is_exec is False, "Dead server lock should be recovered immediately"
+        assert test_cache.get("session:222:executing") is False, "Lock should be cleared"
+
+        # 3. set_loading(True) recovers a dead server lock and acquires for SERVER_ID
+        dead_server_2 = "dead_server_0002"
+        test_cache.set("session:222:executing", dead_server_2)
+        session.set_loading(True)
+        assert test_cache.get("session:222:executing") == heartbeat_module.SERVER_ID
+        assert test_cache.get(heartbeat_module.server_alive_key(heartbeat_module.SERVER_ID)) is True
+        session.set_loading(False)
+        assert test_cache.get("session:222:executing") is False
+
+        # 4. On-demand watchdog auto-recovers after remote server heartbeat expires
+        remote_server = "remote_server_0003"
+        test_cache.set(heartbeat_module.server_alive_key(remote_server), True)
+        test_cache.set("session:222:executing", remote_server)
+
+        assert (
+            heartbeat_module.check_or_recover_session(222, spawn_watchdog=True) is True
+        ), "Live remote server should remain locked"
+        # Calling again must deduplicate the watcher
+        assert heartbeat_module.check_or_recover_session(222, spawn_watchdog=True) is True
+        assert len(heartbeat_module._active_watchers) == 1, "Watchdog should be deduplicated"
+
+        # Simulate hard kill: remote server's alive key expires
+        test_cache.delete(heartbeat_module.server_alive_key(remote_server))
+
+        # Wait up to 1s for the watchdog (50ms interval) to auto-recover
+        deadline = time.perf_counter() + 1.0
+        while time.perf_counter() < deadline:
+            if test_cache.get("session:222:executing") is False:
+                break
+            time.sleep(0.02)
+
+        assert (
+            test_cache.get("session:222:executing") is False
+        ), "Watchdog did not auto-recover expired remote server lock"
+        time.sleep(0.05)
+        assert len(heartbeat_module._active_watchers) == 0, "Watchdog should clean up after recovery"
+
+        # 5. Dev hot-reload: starting a new worker immediately invalidates previous dev server alive key
+        heartbeat_module.stop_heartbeat()
+        prev_dev_server = "prev_dev_worker_0004"
+        test_cache.set(heartbeat_module.DEV_ACTIVE_SERVER_KEY, prev_dev_server)
+        test_cache.set(heartbeat_module.server_alive_key(prev_dev_server), True)
+        test_cache.set("session:222:executing", prev_dev_server)
+
+        heartbeat_module.start_heartbeat()
+        assert (
+            test_cache.get(heartbeat_module.server_alive_key(prev_dev_server)) is None
+        ), "Previous dev worker alive key should be invalidated on reload"
+        assert (
+            test_cache.get(heartbeat_module.DEV_ACTIVE_SERVER_KEY) == heartbeat_module.SERVER_ID
+        ), "Active dev server id should be updated to current SERVER_ID"
+        assert (
+            heartbeat_module.check_or_recover_session(
+                222,
+                spawn_watchdog=True,
+                broadcast_overwrite_on_recover=False,
+            )
+            is False
+        ), "Session locked by reloaded dev worker should recover immediately"
+        assert test_cache.get("session:222:executing") is False
+    finally:
+        heartbeat_module.stop_heartbeat()
+        heartbeat_module.HEARTBEAT_INTERVAL = old_interval
+        sessions_module.cache = old_sessions_cache
+        heartbeat_module.cache = old_hb_cache
+
+    print("✔ Server heartbeat, hard-kill recovery & on-demand watchdog passed")
+
+
+# =====================================================================
 # Main Runner
 # =====================================================================
 def run_all_tests():
@@ -624,10 +788,11 @@ def run_all_tests():
     test_concurrent_lock_rejection()
     test_key_filtering_and_missing_creation()
     test_large_payload_fidelity()
+    test_heartbeat_and_crash_recovery()
 
     elapsed = time.perf_counter() - start_time
     print("======================================================================")
-    print(f" ALL 9 TEST MODULES PASSED in {elapsed:.3f}s (Limit: < 15.000s)")
+    print(f" ALL 10 TEST MODULES PASSED in {elapsed:.3f}s (Limit: < 15.000s)")
     print("======================================================================")
     assert elapsed < 15.0, f"Test execution took {elapsed:.3f}s, exceeding 15s limit!"
 

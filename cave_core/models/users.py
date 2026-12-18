@@ -8,8 +8,8 @@ from django.utils.translation import gettext_lazy as _
 
 # Internal Imports
 from cave_app.storage_backends import PublicMediaStorage
-from cave_core.models.cache import cache
 from cave_core.models.sessions import Sessions
+from cave_core.utils.server_heartbeat import check_or_recover_session
 from cave_core.websockets.cave_ws_broadcaster import CaveWSBroadcaster
 
 # External Imports
@@ -331,10 +331,16 @@ class CustomUser(AbstractUser):
 
     def broadcast_current_session_info(self):
         """
-        Let the user know their current session info (id and loading status)
+        Let the user know their current session info (id and loading status).
+        Checks for and recovers stale locks from dead servers, and returns
+        whether the session is currently executing on a live server.
         """
         session_id = self.session_id
-        is_executing = cache.get(f"session:{session_id}:executing", False)
+        is_executing = check_or_recover_session(
+            session_id,
+            spawn_watchdog=True,
+            broadcast_overwrite_on_recover=True,
+        )
         CaveWSBroadcaster(self).broadcast(
             event="updateSessions",
             data={"data_path": ["session_id"], "data": session_id},

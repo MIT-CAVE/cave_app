@@ -81,6 +81,29 @@ class Cache:
         """
         self.cache.set(data_id, data, timeout=timeout)
 
+    def add(
+        self,
+        data_id: str,
+        data,
+        timeout: int | None = settings.CACHE_TIMEOUT,
+    ) -> bool:
+        """
+        Atomically sets the data in the cache only if the key does not already exist.
+
+        data_id: str
+            The data_id of the data to be stored
+        data: any
+            The data to be stored
+        timeout: int | None
+            The timeout to use for the cache
+            Default: settings.CACHE_TIMEOUT
+            Note: If None, the cache will not expire
+
+        Returns: bool
+            True if the key was set, False if it already existed
+        """
+        return self.cache.add(data_id, data, timeout=timeout)
+
     def set_many(
         self,
         data: dict,
