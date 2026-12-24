@@ -19,9 +19,9 @@
     const cookies = navigator.cookieEnabled;
     
     const browsers = ["Chromium", "Edg", "Firefox", "MSIE", "OPR", "Opera"];
-    const chrome = navigator.userAgent.includes("Chrome") && browsers.every((browser) => {
-      return !navigator.userAgent.includes(browser)
-    });
+    const chrome =
+      (navigator.userAgent.includes("Chrome") || navigator.userAgent.includes("CriOS")) &&
+      browsers.every((browser) => !navigator.userAgent.includes(browser));
 
     if (chrome) {
       $('#useChrome').css('display', 'none');
